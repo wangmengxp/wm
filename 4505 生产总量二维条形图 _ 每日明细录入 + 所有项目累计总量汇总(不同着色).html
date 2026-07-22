@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<!-- saved from url=(0317)file:///C:/Users/wm/Desktop/4505%20%E7%94%9F%E4%BA%A7%E6%80%BB%E9%87%8F%E4%BA%8C%E7%BB%B4%E6%9D%A1%E5%BD%A2%E5%9B%BE%20_%20%E6%AF%8F%E6%97%A5%E6%98%8E%E7%BB%86%E5%BD%95%E5%85%A5%20+%20%E6%89%80%E6%9C%89%E9%A1%B9%E7%9B%AE%E7%B4%AF%E8%AE%A1%E6%80%BB%E9%87%8F%E6%B1%87%E6%80%BB(%E4%B8%8D%E5%90%8C%E7%9D%80%E8%89%B2).html -->
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>4505生产进度看板 | 总量表 + 每日数量 + 库存分析</title>
+    <!-- ECharts CDN -->
+    <script src="./4505 生产总量二维条形图 _ 每日明细录入 + 所有项目累计总量汇总(不同着色)_files/echarts.min.js.下载"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #eef2f8;
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            padding: 24px 20px;
+        }
+
+        .dashboard {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e4a6b 0%, #0f3b4f 100%);
+            color: white;
+            padding: 20px 28px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+        .header p {
+            margin: 6px 0 0;
+            opacity: 0.85;
+            font-size: 0.85rem;
+        }
+
+        .main-layout {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            padding: 28px;
+            background: #f9fbfe;
+        }
+
+        /* 左侧录入面板 */
+        .input-panel {
+            flex: 1.2;
+            min-width: 360px;
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            padding: 24px;
+            border: 1px solid #e2eaf1;
+        }
+        .input-panel h2 {
+            font-size: 1.4rem;
+            margin-top: 0;
+            margin-bottom: 20px;
+            color: #1e4663;
+            border-left: 4px solid #2c7da0;
+            padding-left: 14px;
+        }
+        .form-card {
+            background: #fafeff;
+            border-radius: 24px;
+            padding: 16px;
+            margin-bottom: 24px;
+            border: 1px solid #e3eff7;
+        }
+        .row-flex {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .field {
+            flex: 1;
+            min-width: 100px;
+        }
+        .field label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #2c5f83;
+            display: block;
+            margin-bottom: 5px;
+        }
+        .field input, .field select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 28px;
+            border: 1px solid #cde0ec;
+            font-size: 0.85rem;
+            background: white;
+            transition: 0.2s;
+        }
+        .field input:focus, .field select:focus {
+            outline: none;
+            border-color: #2c7da0;
+            box-shadow: 0 0 0 3px rgba(44,125,160,0.1);
+        }
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: #1f6392;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #0f4c72;
+            transform: translateY(-1px);
+        }
+        .btn-outline {
+            background: #eef3fa;
+            color: #2c5a74;
+            border: 1px solid #cde0ec;
+        }
+        .btn-danger {
+            background: #fee9e9;
+            color: #b14232;
+        }
+        .data-table-wrapper {
+            max-height: 460px;
+            overflow-y: auto;
+            border-radius: 24px;
+            border: 1px solid #eaf0f6;
+            background: white;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.72rem;
+        }
+        .data-table th {
+            text-align: left;
+            padding: 12px 6px;
+            background: #f5faff;
+            color: #1e4c6e;
+            position: sticky;
+            top: 0;
+            font-weight: 700;
+            border-bottom: 1px solid #dfecf3;
+        }
+        .data-table td {
+            padding: 10px 6px;
+            border-bottom: 1px solid #f0f5fa;
+            color: #1d3e5c;
+        }
+        .action-cell {
+            display: flex;
+            gap: 6px;
+        }
+        .edit-btn, .del-btn {
+            border: none;
+            background: #eff3f8;
+            border-radius: 30px;
+            padding: 4px 10px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .edit-btn { background: #e5f2fb; color: #1f6392; }
+        .del-btn { background: #fee9e9; color: #bc3f2e; }
+
+        /* 右侧图表区 */
+        .chart-panel {
+            flex: 2.2;
+            min-width: 580px;
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            padding: 20px;
+            border: 1px solid #e2eaf1;
+        }
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+            gap: 12px;
+            border-bottom: 2px solid #eef3fc;
+            padding-bottom: 12px;
+        }
+        .chart-header h3 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1a4d6b;
+        }
+        .filter-group {
+            display: flex;
+            gap: 12px;
+            background: #f1f5f9;
+            padding: 5px 16px;
+            border-radius: 48px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .filter-group select, .filter-group input {
+            padding: 6px 14px;
+            border-radius: 32px;
+            font-size: 0.8rem;
+            border: 1px solid #cbdde9;
+            background: white;
+        }
+        .badge-info {
+            background: #e9f4f9;
+            color: #1a6692;
+            padding: 4px 14px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .chart-container {
+            width: 100%;
+            height: 480px;
+        }
+        .legend-note {
+            font-size: 0.7rem;
+            color: #5b6e8c;
+            margin-top: 12px;
+            text-align: center;
+        }
+        @media (max-width: 1100px) {
+            .main-layout { flex-direction: column; }
+            .chart-panel { min-width: auto; }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="header">
+        <h1>📊 4505 生产进度看板 · 库存分析增强版</h1>
+        <p>每日明细录入 | 累计总量对比 | 每日数量趋势 | 库存动态(待热处理/待磨加工/装配流转)</p>
+    </div>
+    <div class="main-layout">
+        <!-- 左侧：明细录入+列表 -->
+        <div class="input-panel">
+            <h2>📝 每日工序录入</h2>
+            <div class="form-card">
+                <div class="row-flex">
+                    <div class="field"><label>📅 生产日期</label><input type="date" id="recordDate" value="2026-05-23"></div>
+                    <div class="field"><label>🔘 外圈毛坯</label><input type="number" id="outerBlank" value="0" step="1"></div>
+                    <div class="field"><label>🔘 内圈毛坯</label><input type="number" id="innerBlank" value="0" step="1"></div>
+                </div>
+                <div class="row-flex">
+                    <div class="field"><label>🔥 热处理外圈</label><input type="number" id="outerHeat" value="0" step="1"></div>
+                    <div class="field"><label>🔥 热处理内圈</label><input type="number" id="innerHeat" value="0" step="1"></div>
+                    <div class="field"><label>🔧 外圈入装配</label><input type="number" id="outerGrind" value="0" step="1"></div>
+                    <div class="field"><label>🔧 内圈入装配</label><input type="number" id="innerGrind" value="0" step="1"></div>
+                </div>
+                <div class="row-flex">
+                    <div class="field"><label>🎯 合套数量</label><input type="number" id="assyMatch" value="0" step="1"></div>
+                    <div class="field"><label>📦 成品数量(发货)</label><input type="number" id="finishedIn" value="0" step="1"></div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="saveUpdateBtn">➕ 添加/累加记录</button>
+                        <button class="btn btn-outline" id="resetFormBtn">🔄 重置</button>
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 12px;">
+                    <span style="font-size:0.68rem; color:#3f7ea3;">💡 同一天可多次录入，系统自动累加各项数量</span>
+                    <button class="btn btn-danger" id="clearAllBtn" style="padding:5px 14px;">🗑 清空全部历史</button>
+                </div>
+            </div>
+
+            <div class="data-table-wrapper">
+                <table class="data-table" id="detailTable">
+                    <thead>
+                        <tr><th>日期</th><th>外毛坯</th><th>内毛坯</th><th>热外圈</th><th>热内圈</th><th>外装配</th><th>内装配</th><th>合套</th><th>成品</th><th>操作</th></tr>
+                    </thead>
+                    <tbody id="tableBody"><tr data-id="1779503650286-8w013phe">
+                            <td>2026-05-12</td>
+                            <td>17,871</td>
+                            <td>20,403</td>
+                            <td>15,711</td>
+                            <td>12,530</td>
+                            <td>7,925</td>
+                            <td>7,925</td>
+                            <td>7,026</td>
+                            <td>8,320</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779503650286-8w013phe">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779503650286-8w013phe">🗑 删除</button>
+                            </td>
+                           </tr><tr data-id="1779503650286-92l5ltuk">
+                            <td>2026-05-13</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>382</td>
+                            <td>382</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779503650286-92l5ltuk">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779503650286-92l5ltuk">🗑 删除</button>
+                            </td>
+                           </tr><tr data-id="1779503650286-jvvr45vv">
+                            <td>2026-05-15</td>
+                            <td>1,890</td>
+                            <td>8,323</td>
+                            <td>1,860</td>
+                            <td>7,841</td>
+                            <td>865</td>
+                            <td>865</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779503650286-jvvr45vv">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779503650286-jvvr45vv">🗑 删除</button>
+                            </td>
+                           </tr><tr data-id="1779503650286-5w50aspj">
+                            <td>2026-05-16</td>
+                            <td>1,920</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>1,365</td>
+                            <td>1,365</td>
+                            <td>1,365</td>
+                            <td>0</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779503650286-5w50aspj">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779503650286-5w50aspj">🗑 删除</button>
+                            </td>
+                           </tr><tr data-id="1779503650286-1wkghr1e">
+                            <td>2026-05-17</td>
+                            <td>1,948</td>
+                            <td>2,366</td>
+                            <td>3,810</td>
+                            <td>3,050</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>2,582</td>
+                            <td>0</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779503650286-1wkghr1e">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779503650286-1wkghr1e">🗑 删除</button>
+                            </td>
+                           </tr><tr data-id="1779503650286-spgjo2wv">
+                            <td>2026-05-18</td>
+                            <td>4,395</td>
+                            <td>5,175</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>1,772</td>
+                            <td>1,772</td>
+                            <td>1,772</td>
+                            <td>0</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779503650286-spgjo2wv">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779503650286-spgjo2wv">🗑 删除</button>
+                            </td>
+                           </tr><tr data-id="1779503650286-32yiqhxf">
+                            <td>2026-05-19</td>
+                            <td>1,950</td>
+                            <td>0</td>
+                            <td>1,948</td>
+                            <td>2,366</td>
+                            <td>1,490</td>
+                            <td>1,490</td>
+                            <td>1,490</td>
+                            <td>0</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779503650286-32yiqhxf">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779503650286-32yiqhxf">🗑 删除</button>
+                            </td>
+                           </tr><tr data-id="1779503650286-445lq13v">
+                            <td>2026-05-20</td>
+                            <td>1,950</td>
+                            <td>0</td>
+                            <td>1,980</td>
+                            <td>0</td>
+                            <td>1,628</td>
+                            <td>1,628</td>
+                            <td>1,628</td>
+                            <td>0</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779503650286-445lq13v">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779503650286-445lq13v">🗑 删除</button>
+                            </td>
+                           </tr><tr data-id="1779503650286-7fvbkgpi">
+                            <td>2026-05-21</td>
+                            <td>1,980</td>
+                            <td>1,600</td>
+                            <td>2,415</td>
+                            <td>5,175</td>
+                            <td>1,755</td>
+                            <td>1,755</td>
+                            <td>1,755</td>
+                            <td>4,160</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779503650286-7fvbkgpi">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779503650286-7fvbkgpi">🗑 删除</button>
+                            </td>
+                           </tr><tr data-id="1779505015359-5d5u4v0w">
+                            <td>2026-05-22</td>
+                            <td>5,140</td>
+                            <td>5,934</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td>943</td>
+                            <td>943</td>
+                            <td>943</td>
+                            <td>0</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779505015359-5d5u4v0w">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779505015359-5d5u4v0w">🗑 删除</button>
+                            </td>
+                           </tr><tr data-id="1779531097973-vy0ktyrb">
+                            <td>2026-05-23</td>
+                            <td>4,020</td>
+                            <td>2,070</td>
+                            <td>5,952</td>
+                            <td>5,273</td>
+                            <td>1,064</td>
+                            <td>1,064</td>
+                            <td>1,064</td>
+                            <td>0</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779531097973-vy0ktyrb">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779531097973-vy0ktyrb">🗑 删除</button>
+                            </td>
+                           </tr><tr data-id="1779693464253-4g8tc86c">
+                            <td>2026-05-24</td>
+                            <td>1,950</td>
+                            <td>0</td>
+                            <td>2,010</td>
+                            <td>0</td>
+                            <td>1,865</td>
+                            <td>1,865</td>
+                            <td>1,865</td>
+                            <td>0</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779693464253-4g8tc86c">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779693464253-4g8tc86c">🗑 删除</button>
+                            </td>
+                           </tr><tr data-id="1779761069512-jkok82g5">
+                            <td>2026-05-25</td>
+                            <td>2,040</td>
+                            <td>6,868</td>
+                            <td>3,220</td>
+                            <td>5,934</td>
+                            <td>2,232</td>
+                            <td>2,232</td>
+                            <td>2,232</td>
+                            <td>0</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779761069512-jkok82g5">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779761069512-jkok82g5">🗑 删除</button>
+                            </td>
+                           </tr><tr data-id="1779932656058-q2j6a3ui">
+                            <td>2026-05-26</td>
+                            <td>1,950</td>
+                            <td>0</td>
+                            <td>1,950</td>
+                            <td>2,070</td>
+                            <td>2,166</td>
+                            <td>2,166</td>
+                            <td>2,166</td>
+                            <td>4,160</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779932656058-q2j6a3ui">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779932656058-q2j6a3ui">🗑 删除</button>
+                            </td>
+                           </tr><tr data-id="1779932708034-8iejkkem">
+                            <td>2026-05-27</td>
+                            <td>8,184</td>
+                            <td>3,956</td>
+                            <td>1,950</td>
+                            <td>1,600</td>
+                            <td>2,296</td>
+                            <td>2,296</td>
+                            <td>2,296</td>
+                            <td>0</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="1779932708034-8iejkkem">✏️ 编辑</button>
+                                <button class="del-btn" data-id="1779932708034-8iejkkem">🗑 删除</button>
+                            </td>
+                           </tr></tbody>
+                </table>
+            </div>
+            <div style="font-size:0.68rem; margin-top: 10px; color: #3f7ea3;">✔ 双击表格行快速填充编辑，数据自动保存至浏览器</div>
+        </div>
+
+        <!-- 右侧：图表区（新增库存分析选项卡） -->
+        <div class="chart-panel">
+            <div class="chart-header">
+                <h3>📊 生产数据总览 &amp; 库存分析</h3>
+                <div class="filter-group">
+                    <select id="statTypeSelect">
+                        <option value="totalSumAll">📈 总量表 (全部项目累计总产量)</option>
+                        <option value="outerBlank">🔘 外圈毛坯 (每日数量)</option>
+                        <option value="innerBlank">🔘 内圈毛坯 (每日数量)</option>
+                        <option value="outerHeat">🔥 热处理外圈 (每日数量)</option>
+                        <option value="innerHeat">🔥 热处理内圈 (每日数量)</option>
+                        <option value="outerGrind">🔧 外圈入装配 (每日数量)</option>
+                        <option value="innerGrind">🔧 内圈入装配 (每日数量)</option>
+                        <option value="assyMatch">🎯 合套数量 (每日数量)</option>
+                        <option value="finishedIn">📦 成品数量 (每日数量)</option>
+                        <option value="inventoryAnalysis">🏭 库存分析 (待热处理/待磨加工/装配流转)</option>
+                    </select>
+                    <span class="badge-info" id="statBadge">🏭 总在制品库存: 80,603 只/套 | 待热处理+待磨+装配流转</span>
+                </div>
+            </div>
+            <div id="productionChart" class="chart-container" _echarts_instance_="ec_1779531038784" style="user-select: none; -webkit-tap-highlight-color: rgba(0, 0, 0, 0); position: relative;"><div style="position: relative; width: 719px; height: 480px; padding: 0px; margin: 0px; border-width: 0px; cursor: default;"><canvas data-zr-dom-id="zr_0" width="828" height="552" style="position: absolute; left: 0px; top: 0px; width: 719px; height: 480px; user-select: none; -webkit-tap-highlight-color: rgba(0, 0, 0, 0); padding: 0px; margin: 0px; border-width: 0px;"></canvas></div><div class="" style="position: absolute; display: block; border-style: solid; white-space: nowrap; z-index: 9999999; box-shadow: rgba(0, 0, 0, 0.2) 1px 2px 10px; transition: opacity 0.2s cubic-bezier(0.23, 1, 0.32, 1), visibility 0.2s cubic-bezier(0.23, 1, 0.32, 1), transform 0.4s cubic-bezier(0.23, 1, 0.32, 1); background-color: rgb(255, 255, 255); border-width: 1px; border-radius: 4px; color: rgb(102, 102, 102); font: 14px / 21px &quot;Microsoft YaHei&quot;; padding: 10px; top: 0px; left: 0px; transform: translate3d(461px, 112px, 0px); border-color: rgb(255, 255, 255); pointer-events: none; visibility: hidden; opacity: 0;">待磨加工内圈<br>📦 库存数量: 18,091 只/套<br>📌 已热处理待进入装配</div></div>
+            <div class="legend-note">
+                ✅ 「总量表」模式：展示所有8个项目的累计总产量（条形图+数值标注）。<br>
+                🔹 选择单项后，图表切换为【每日生产数量】条形图。<br>
+                🏭 选择「库存分析」：展示基于累计数据的待热处理外圈/内圈、待磨加工外圈/内圈、装配流转外圈/内圈(外圈上装配减成品,内圈上装配减成品)。
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ==================== 存储KEY ====================
+        const STORAGE_KEY = '4505_production_total_table_v3_inventory';
+        
+        // 默认演示数据 (丰富示例，符合新库存逻辑)
+        const defaultRecords = [
+            { id: "1", date: "2026-05-12", outerBlank: 17871, innerBlank: 20403, outerHeat: 15711, innerHeat: 12530, outerGrind: 7925, innerGrind: 7925, assyMatch: 7026, finishedIn: 8320 },
+            { id: "2", date: "2026-05-13", outerBlank: 0, innerBlank: 0, outerHeat: 0, innerHeat: 0, outerGrind: 382, innerGrind: 382, assyMatch: 0, finishedIn: 0 },
+            { id: "3", date: "2026-05-15", outerBlank: 1890, innerBlank: 8323, outerHeat: 1860, innerHeat: 7841, outerGrind: 865, innerGrind: 865, assyMatch: 0, finishedIn: 0 },
+            { id: "4", date: "2026-05-16", outerBlank: 1920, innerBlank: 0, outerHeat: 0, innerHeat: 0, outerGrind: 1365, innerGrind: 1365, assyMatch: 1365, finishedIn: 0 },
+            { id: "5", date: "2026-05-17", outerBlank: 1948, innerBlank: 2366, outerHeat: 3810, innerHeat: 3050, outerGrind: 0, innerGrind: 0, assyMatch: 2582, finishedIn: 0 },
+            { id: "6", date: "2026-05-18", outerBlank: 2100, innerBlank: 2100, outerHeat: 2000, innerHeat: 2000, outerGrind: 1800, innerGrind: 1800, assyMatch: 1750, finishedIn: 1680 },
+            { id: "7", date: "2026-05-19", outerBlank: 2450, innerBlank: 2400, outerHeat: 2300, innerHeat: 2280, outerGrind: 2100, innerGrind: 2080, assyMatch: 2050, finishedIn: 1950 },
+            { id: "8", date: "2026-05-20", outerBlank: 1680, innerBlank: 1720, outerHeat: 1600, innerHeat: 1580, outerGrind: 1450, innerGrind: 1420, assyMatch: 1380, finishedIn: 1320 },
+            { id: "9", date: "2026-05-21", outerBlank: 1980, innerBlank: 1600, outerHeat: 2415, innerHeat: 5175, outerGrind: 1755, innerGrind: 1755, assyMatch: 1755, finishedIn: 4160 },
+            { id: "10", date: "2026-05-22", outerBlank: 1250, innerBlank: 980, outerHeat: 1120, innerHeat: 870, outerGrind: 800, innerGrind: 800, assyMatch: 780, finishedIn: 720 }
+        ];
+        
+        let records = [];
+        
+        function generateId() { return Date.now() + '-' + Math.random().toString(36).substr(2, 8); }
+        
+        function loadData() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                try {
+                    records = JSON.parse(stored);
+                    if (!Array.isArray(records)) records = [];
+                    records.sort((a,b) => new Date(a.date) - new Date(b.date));
+                    return;
+                } catch(e) {}
+            }
+            records = defaultRecords.map(r => ({ ...r, id: generateId() }));
+            records.sort((a,b) => new Date(a.date) - new Date(b.date));
+            saveToLocal();
+        }
+        
+        function saveToLocal() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        }
+        
+        // 按日期聚合 (同一天多笔记录累加)
+        function getDailyAggregated() {
+            const map = new Map();
+            for (let rec of records) {
+                if (!map.has(rec.date)) {
+                    map.set(rec.date, {
+                        date: rec.date,
+                        outerBlank: 0, innerBlank: 0,
+                        outerHeat: 0, innerHeat: 0,
+                        outerGrind: 0, innerGrind: 0,
+                        assyMatch: 0, finishedIn: 0
+                    });
+                }
+                const daily = map.get(rec.date);
+                daily.outerBlank += rec.outerBlank || 0;
+                daily.innerBlank += rec.innerBlank || 0;
+                daily.outerHeat += rec.outerHeat || 0;
+                daily.innerHeat += rec.innerHeat || 0;
+                daily.outerGrind += rec.outerGrind || 0;
+                daily.innerGrind += rec.innerGrind || 0;
+                daily.assyMatch += rec.assyMatch || 0;
+                daily.finishedIn += rec.finishedIn || 0;
+            }
+            const dailyList = Array.from(map.values());
+            dailyList.sort((a,b) => new Date(a.date) - new Date(b.date));
+            return dailyList;
+        }
+        
+        // 计算所有项目的累计总产量 (总量表)
+        function computeTotalAccumulation() {
+            const dailyList = getDailyAggregated();
+            const totals = {
+                outerBlank: 0, innerBlank: 0,
+                outerHeat: 0, innerHeat: 0,
+                outerGrind: 0, innerGrind: 0,
+                assyMatch: 0, finishedIn: 0
+            };
+            for (let day of dailyList) {
+                totals.outerBlank += day.outerBlank;
+                totals.innerBlank += day.innerBlank;
+                totals.outerHeat += day.outerHeat;
+                totals.innerHeat += day.innerHeat;
+                totals.outerGrind += day.outerGrind;
+                totals.innerGrind += day.innerGrind;
+                totals.assyMatch += day.assyMatch;
+                totals.finishedIn += day.finishedIn;
+            }
+            return totals;
+        }
+        
+        // 获取某个单项的每日数量
+        function getSingleDailyData(projectKey) {
+            const dailyList = getDailyAggregated();
+            const dates = dailyList.map(d => d.date);
+            const values = dailyList.map(d => d[projectKey] || 0);
+            return { dates, values };
+        }
+        
+        // ========== 新增: 库存分析 (基于累计总量，反映当前库存水平) ==========
+        // 计算当前累计库存 (按照公式: 
+        // 待热处理外圈 = 外圈毛坯累计 - 外圈热处理累计
+        // 待磨加工外圈 = 外圈热处理累计 - 外圈入装配累计
+        // 装配流转外圈 = 外圈入装配累计 - 成品(发货)累计
+        // 内圈同理
+        function computeInventoryLevels() {
+            const totals = computeTotalAccumulation();
+            // 待热处理
+            const outerWaitHeat = totals.outerBlank - totals.outerHeat;
+            const innerWaitHeat = totals.innerBlank - totals.innerHeat;
+            // 待磨加工
+            const outerWaitGrind = totals.outerHeat - totals.outerGrind;
+            const innerWaitGrind = totals.innerHeat - totals.innerGrind;
+            // 装配流转 (外圈/内圈入装配 - 成品发货数量)
+            const outerAssyFlow = totals.outerGrind - totals.finishedIn;
+            const innerAssyFlow = totals.innerGrind - totals.finishedIn;
+            
+            return {
+                outerWaitHeat: Math.max(0, outerWaitHeat),
+                innerWaitHeat: Math.max(0, innerWaitHeat),
+                outerWaitGrind: Math.max(0, outerWaitGrind),
+                innerWaitGrind: Math.max(0, innerWaitGrind),
+                outerAssyFlow: Math.max(0, outerAssyFlow),
+                innerAssyFlow: Math.max(0, innerAssyFlow)
+            };
+        }
+        
+        // 渲染库存分析图表 (展示六项库存指标，不同着色)
+        function renderInventoryChart() {
+            const inv = computeInventoryLevels();
+            const categories = [
+                '待热处理外圈', '待热处理内圈',
+                '待磨加工外圈', '待磨加工内圈',
+                '装配流转外圈', '装配流转内圈'
+            ];
+            const values = [
+                inv.outerWaitHeat, inv.innerWaitHeat,
+                inv.outerWaitGrind, inv.innerWaitGrind,
+                inv.outerAssyFlow, inv.innerAssyFlow
+            ];
+            const colorPalette = ['#f97316', '#facc15', '#3b82f6', '#10b981', '#8b5cf6', '#ec489a'];
+            
+            const hasData = values.some(v => v > 0);
+            if (!hasData) {
+                const emptyOpt = { title: { text: '暂无库存数据 (累计产量不足)', left: 'center', top: 'center' }, series: [] };
+                if (mainChart) mainChart.setOption(emptyOpt, true);
+                else { const dom = document.getElementById('productionChart'); if(dom) { mainChart = echarts.init(dom); mainChart.setOption(emptyOpt); } }
+                document.getElementById('statBadge').innerHTML = '🏭 库存分析 | 暂无有效数据';
+                return;
+            }
+            
+            const option = {
+                title: { text: '🏭 当前各环节库存数量 (基于累计总量)', left: 'center', top: 0, textStyle: { fontSize: 13, fontWeight: 'bold', color: '#1f5e87' } },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    formatter: function(params) {
+                        if (!params || params.length === 0) return '';
+                        const val = params[0].value;
+                        let desc = '';
+                        if (params[0].name.includes('待热处理')) desc = '毛坯尚未进行热处理';
+                        else if (params[0].name.includes('待磨加工')) desc = '已热处理待进入装配';
+                        else desc = '已上装配未发货成品';
+                        return `${params[0].name}<br/>📦 库存数量: ${val.toLocaleString()} 只/套<br/>📌 ${desc}`;
+                    }
+                },
+                grid: { left: '12%', right: '8%', top: '15%', bottom: '12%', containLabel: true },
+                xAxis: { type: 'category', data: categories, axisLabel: { rotate: 30, fontSize: 11, fontWeight: 500, interval: 0 }, name: '库存分类', nameLocation: 'middle', nameGap: 55 },
+                yAxis: { type: 'value', name: '库存数量 (只/套)', nameLocation: 'middle', nameGap: 55, axisLabel: { fontSize: 10, formatter: (v) => v.toLocaleString() }, splitLine: { lineStyle: { type: 'dashed' } } },
+                series: [{
+                    name: '当前库存量', type: 'bar', data: values.map((val, idx) => ({ value: val, itemStyle: { color: colorPalette[idx % colorPalette.length] } })),
+                    barWidth: '55%', borderRadius: [8,8,0,0],
+                    label: { show: true, position: 'top', formatter: (p) => p.value.toLocaleString(), fontSize: 10, fontWeight: 'bold', color: '#1f5e87', backgroundColor: '#fef9e6', padding: [2,8,2,8], borderRadius: 20, borderColor: '#f0bc6e', borderWidth: 0.5, offset: [0, -6] },
+                    emphasis: { focus: 'series' }
+                }],
+                toolbox: { feature: { saveAsImage: { title: '保存图片' } }, right: 10 }
+            };
+            if (mainChart) {
+                mainChart.setOption(option, true);
+            } else {
+                const dom = document.getElementById('productionChart');
+                if (dom) { mainChart = echarts.init(dom); mainChart.setOption(option); window.addEventListener('resize', () => mainChart && mainChart.resize()); }
+            }
+            const totalInv = values.reduce((a,b) => a + b, 0);
+            document.getElementById('statBadge').innerHTML = `🏭 总在制品库存: ${totalInv.toLocaleString()} 只/套 | 待热处理+待磨+装配流转`;
+        }
+        
+        // 总量表渲染 (原有)
+        function renderTotalSumAllChart() {
+            const totals = computeTotalAccumulation();
+            const categories = ['外圈毛坯', '内圈毛坯', '热处理外圈', '热处理内圈', '外圈入装配', '内圈入装配', '合套数量', '成品数量'];
+            const values = [
+                totals.outerBlank, totals.innerBlank, totals.outerHeat, totals.innerHeat,
+                totals.outerGrind, totals.innerGrind, totals.assyMatch, totals.finishedIn
+            ];
+            const colorPalette = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec489a', '#06b6d4', '#f97316'];
+            
+            const hasData = values.some(v => v > 0);
+            if (!hasData) {
+                const emptyOpt = { title: { text: '暂无生产数据，请录入', left: 'center', top: 'center' }, series: [] };
+                if (mainChart) mainChart.setOption(emptyOpt, true);
+                else { const dom = document.getElementById('productionChart'); if(dom) { mainChart = echarts.init(dom); mainChart.setOption(emptyOpt); } }
+                document.getElementById('statBadge').innerHTML = '累计总量: 暂无数据';
+                return;
+            }
+            
+            const option = {
+                title: { text: '总量表 · 各项目累计总产量对比', left: 'center', top: 0, textStyle: { fontSize: 13, fontWeight: 'bold', color: '#1f5e87' } },
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function(params) { if (!params || params.length === 0) return ''; const val = params[0].value; return `${params[0].name}<br/>📊 累计总产量: ${val.toLocaleString()} 只/套`; } },
+                grid: { left: '10%', right: '8%', top: '15%', bottom: '12%', containLabel: true },
+                xAxis: { type: 'category', data: categories, axisLabel: { rotate: 30, fontSize: 11, fontWeight: 500, interval: 0 }, name: '生产项目分类', nameLocation: 'middle', nameGap: 55 },
+                yAxis: { type: 'value', name: '累计总数量 (只/套)', nameLocation: 'middle', nameGap: 55, axisLabel: { fontSize: 10, formatter: (v) => v.toLocaleString() }, splitLine: { lineStyle: { type: 'dashed' } } },
+                series: [{ name: '累计总量', type: 'bar', data: values.map((val, idx) => ({ value: val, itemStyle: { color: colorPalette[idx % colorPalette.length] } })), barWidth: '55%', borderRadius: [8,8,0,0], label: { show: true, position: 'top', formatter: (p) => p.value.toLocaleString(), fontSize: 10, fontWeight: 'bold', color: '#1f5e87', backgroundColor: '#fef9e6', padding: [2,8,2,8], borderRadius: 20 }, emphasis: { focus: 'series' } }],
+                toolbox: { feature: { saveAsImage: { title: '保存图片' } }, right: 10 }
+            };
+            if (mainChart) mainChart.setOption(option, true);
+            else { const dom = document.getElementById('productionChart'); if(dom) { mainChart = echarts.init(dom); mainChart.setOption(option); window.addEventListener('resize', () => mainChart && mainChart.resize()); } }
+            const grandTotal = values.reduce((a,b) => a + b, 0);
+            document.getElementById('statBadge').innerHTML = `📊 累计总产量合计: ${grandTotal.toLocaleString()} 只/套`;
+        }
+        
+        // 单项每日图表
+        function renderSingleDailyChart(projectKey, projectLabel) {
+            const { dates, values } = getSingleDailyData(projectKey);
+            if (dates.length === 0) {
+                const emptyOpt = { title: { text: `暂无「${projectLabel}」数据`, left: 'center', top: 'center' }, series: [] };
+                if (mainChart) mainChart.setOption(emptyOpt, true);
+                else { const dom = document.getElementById('productionChart'); if(dom) { mainChart = echarts.init(dom); mainChart.setOption(emptyOpt); } }
+                document.getElementById('statBadge').innerHTML = `${projectLabel} 暂无数据`;
+                return;
+            }
+            const maxVal = Math.max(...values, 1);
+            const yMax = Math.ceil(maxVal * 1.15);
+            const option = {
+                title: { text: `${projectLabel} · 每日生产数量 (条形图)`, left: 'center', top: 0, textStyle: { fontSize: 13, fontWeight: 'bold', color: '#1f5e87' } },
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: function(params) { if (!params || params.length === 0) return ''; let val = params[0].value; return `<b>${params[0].axisValue}</b><br/>📌 当日产量: ${val.toLocaleString()} 只/套`; } },
+                grid: { left: '12%', right: '8%', top: '15%', bottom: '10%', containLabel: true },
+                xAxis: { type: 'category', data: dates, axisLabel: { rotate: 35, fontSize: 10, interval: 0 }, name: '生产日期', nameLocation: 'middle', nameGap: 45 },
+                yAxis: { type: 'value', name: '每日数量 (只/套)', min: 0, max: yMax, axisLabel: { fontSize: 10, formatter: (v) => v.toLocaleString() }, splitLine: { lineStyle: { type: 'dashed' } } },
+                series: [{ name: projectLabel, type: 'bar', data: values, itemStyle: { color: '#3b82f6', borderRadius: [8,8,0,0], shadowColor: 'rgba(0,0,0,0.1)', shadowBlur: 6 }, barWidth: '55%', label: { show: true, position: 'top', formatter: (p) => p.value.toLocaleString(), fontSize: 9, fontWeight: 'bold', color: '#1f5e87', backgroundColor: '#f0f7ff', padding: [2,8,2,8], borderRadius: 20 } }],
+                toolbox: { feature: { saveAsImage: { title: '保存图片' } }, right: 10 }
+            };
+            if (mainChart) mainChart.setOption(option, true);
+            else { const dom = document.getElementById('productionChart'); if(dom) { mainChart = echarts.init(dom); mainChart.setOption(option); window.addEventListener('resize', () => mainChart && mainChart.resize()); } }
+            const total = values.reduce((a,b) => a + b, 0);
+            document.getElementById('statBadge').innerHTML = `${projectLabel} 总产量: ${total.toLocaleString()} 只/套 | 每日数量条形图`;
+        }
+        
+        // 主控渲染
+        function renderChartBySelection() {
+            const selectVal = document.getElementById('statTypeSelect').value;
+            if (selectVal === 'totalSumAll') {
+                renderTotalSumAllChart();
+                return;
+            }
+            if (selectVal === 'inventoryAnalysis') {
+                renderInventoryChart();
+                return;
+            }
+            const projectMap = {
+                outerBlank: '外圈毛坯', innerBlank: '内圈毛坯', outerHeat: '热处理外圈', innerHeat: '热处理内圈',
+                outerGrind: '外圈入装配', innerGrind: '内圈入装配', assyMatch: '合套数量', finishedIn: '成品数量'
+            };
+            const label = projectMap[selectVal] || selectVal;
+            renderSingleDailyChart(selectVal, label);
+        }
+        
+        // ---------- 左侧表格 & 交互 ----------
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            if (!records.length) {
+                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:32px;">暂无数据，请添加记录</td></tr>';
+                return;
+            }
+            let html = '';
+            records.forEach(rec => {
+                html += `<tr data-id="${rec.id}">
+                            <td>${rec.date}</td>
+                            <td>${(rec.outerBlank || 0).toLocaleString()}</td>
+                            <td>${(rec.innerBlank || 0).toLocaleString()}</td>
+                            <td>${(rec.outerHeat || 0).toLocaleString()}</td>
+                            <td>${(rec.innerHeat || 0).toLocaleString()}</td>
+                            <td>${(rec.outerGrind || 0).toLocaleString()}</td>
+                            <td>${(rec.innerGrind || 0).toLocaleString()}</td>
+                            <td>${(rec.assyMatch || 0).toLocaleString()}</td>
+                            <td>${(rec.finishedIn || 0).toLocaleString()}</td>
+                            <td class="action-cell">
+                                <button class="edit-btn" data-id="${rec.id}">✏️ 编辑</button>
+                                <button class="del-btn" data-id="${rec.id}">🗑 删除</button>
+                            </td>
+                           </tr>`;
+            });
+            tbody.innerHTML = html;
+            document.querySelectorAll('.edit-btn').forEach(btn => btn.addEventListener('click', (e) => { const id = btn.getAttribute('data-id'); editRecordById(id); }));
+            document.querySelectorAll('.del-btn').forEach(btn => btn.addEventListener('click', (e) => { const id = btn.getAttribute('data-id'); deleteRecordById(id); }));
+            document.querySelectorAll('#tableBody tr').forEach(row => row.addEventListener('dblclick', () => { const id = row.getAttribute('data-id'); if(id) editRecordById(id); }));
+        }
+        
+        function editRecordById(id) {
+            const rec = records.find(r => r.id === id);
+            if (rec) {
+                document.getElementById('recordDate').value = rec.date;
+                document.getElementById('outerBlank').value = rec.outerBlank || 0;
+                document.getElementById('innerBlank').value = rec.innerBlank || 0;
+                document.getElementById('outerHeat').value = rec.outerHeat || 0;
+                document.getElementById('innerHeat').value = rec.innerHeat || 0;
+                document.getElementById('outerGrind').value = rec.outerGrind || 0;
+                document.getElementById('innerGrind').value = rec.innerGrind || 0;
+                document.getElementById('assyMatch').value = rec.assyMatch || 0;
+                document.getElementById('finishedIn').value = rec.finishedIn || 0;
+                window._editingId = id;
+            } else window._editingId = null;
+        }
+        
+        function deleteRecordById(id) {
+            if (confirm('删除该条生产明细？数据不可恢复。')) {
+                records = records.filter(r => r.id !== id);
+                saveToLocal();
+                renderTable();
+                renderChartBySelection();
+                if (window._editingId === id) window._editingId = null;
+            }
+        }
+        
+        function clearAllRecords() {
+            if (confirm('⚠️ 永久清空所有生产记录！不可恢复。')) {
+                records = [];
+                saveToLocal();
+                renderTable();
+                renderChartBySelection();
+                window._editingId = null;
+            }
+        }
+        
+        function addOrUpdateRecord() {
+            const date = document.getElementById('recordDate').value;
+            if (!date) { alert('请选择生产日期'); return; }
+            const newData = {
+                outerBlank: Number(document.getElementById('outerBlank').value) || 0,
+                innerBlank: Number(document.getElementById('innerBlank').value) || 0,
+                outerHeat: Number(document.getElementById('outerHeat').value) || 0,
+                innerHeat: Number(document.getElementById('innerHeat').value) || 0,
+                outerGrind: Number(document.getElementById('outerGrind').value) || 0,
+                innerGrind: Number(document.getElementById('innerGrind').value) || 0,
+                assyMatch: Number(document.getElementById('assyMatch').value) || 0,
+                finishedIn: Number(document.getElementById('finishedIn').value) || 0,
+            };
+            if (window._editingId) {
+                const idx = records.findIndex(r => r.id === window._editingId);
+                if (idx !== -1) {
+                    records[idx] = { ...records[idx], date, ...newData };
+                    window._editingId = null;
+                    records.sort((a,b) => new Date(a.date) - new Date(b.date));
+                    saveToLocal();
+                    renderTable();
+                    renderChartBySelection();
+                    resetForm();
+                    return;
+                } else window._editingId = null;
+            }
+            const newRecord = { id: generateId(), date, ...newData };
+            records.push(newRecord);
+            records.sort((a,b) => new Date(a.date) - new Date(b.date));
+            saveToLocal();
+            renderTable();
+            renderChartBySelection();
+            resetForm();
+        }
+        
+        function resetForm() {
+            document.getElementById('recordDate').value = new Date().toISOString().slice(0,10);
+            document.getElementById('outerBlank').value = 0;
+            document.getElementById('innerBlank').value = 0;
+            document.getElementById('outerHeat').value = 0;
+            document.getElementById('innerHeat').value = 0;
+            document.getElementById('outerGrind').value = 0;
+            document.getElementById('innerGrind').value = 0;
+            document.getElementById('assyMatch').value = 0;
+            document.getElementById('finishedIn').value = 0;
+            window._editingId = null;
+        }
+        
+        function bindEvents() {
+            document.getElementById('saveUpdateBtn').addEventListener('click', addOrUpdateRecord);
+            document.getElementById('resetFormBtn').addEventListener('click', resetForm);
+            document.getElementById('clearAllBtn').addEventListener('click', clearAllRecords);
+            document.getElementById('statTypeSelect').addEventListener('change', () => renderChartBySelection());
+        }
+        
+        let mainChart = null;
+        function init() {
+            loadData();
+            renderTable();
+            const chartDom = document.getElementById('productionChart');
+            if (chartDom) {
+                mainChart = echarts.init(chartDom);
+                window.addEventListener('resize', () => mainChart && mainChart.resize());
+            }
+            renderChartBySelection();
+            bindEvents();
+            window._editingId = null;
+        }
+        init();
+    })();
+</script>
+
+</body></html>
